@@ -4,9 +4,9 @@ import static com.br.eduardo.Foco_Nos_Estudos_Spring_boot.util.RegrasNegocio.ANO
 import static com.br.eduardo.Foco_Nos_Estudos_Spring_boot.util.RegrasNegocio.ANO_MAXIMO;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 
 import org.springframework.stereotype.Component;
 
@@ -27,20 +27,22 @@ public class ValidadorTarefa {
     }
 
     /**
-     * Ano com no máximo 4 dígitos e prazo no máximo {@code ANOS_MAXIMOS_PRAZO} anos à frente.
-     * Com {@code exigirFuturo}, o prazo também não pode estar no passado.
+     * Valida um prazo baseado em dia civil: hoje é válido durante todo o dia e o limite é de
+     * {@code ANOS_MAXIMOS_PRAZO} anos a partir da data atual.
+     * Com {@code exigirFuturo}, uma data anterior a hoje não é permitida.
      */
-    public void validarPrazo(LocalDateTime prazo, boolean exigirFuturo) {
+    public void validarPrazo(LocalDate prazo, boolean exigirFuturo) {
         if (prazo.getYear() > ANO_MAXIMO) {
             throw new RegraNegocioException("dataPrazo", "O ano do prazo deve ter no máximo 4 dígitos.");
         }
-        LocalDateTime agora = LocalDateTime.now(clock).truncatedTo(ChronoUnit.MINUTES);
-        LocalDateTime limite = agora.plusYears(ANOS_MAXIMOS_PRAZO);
+
+        LocalDate hoje = LocalDate.now(clock);
+        LocalDate limite = hoje.plusYears(ANOS_MAXIMOS_PRAZO);
         if (prazo.isAfter(limite)) {
             throw new RegraNegocioException("dataPrazo", "O prazo pode ser no máximo " + ANOS_MAXIMOS_PRAZO
                     + " anos a partir de hoje (até " + DATA.format(limite) + ").");
         }
-        if (exigirFuturo && prazo.isBefore(agora)) {
+        if (exigirFuturo && prazo.isBefore(hoje)) {
             throw new RegraNegocioException("dataPrazo", "O prazo não pode estar no passado.");
         }
     }
