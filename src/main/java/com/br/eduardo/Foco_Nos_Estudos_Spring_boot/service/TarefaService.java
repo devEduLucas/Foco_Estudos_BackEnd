@@ -5,6 +5,7 @@ import static com.br.eduardo.Foco_Nos_Estudos_Spring_boot.util.RegrasNegocio.DIA
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -26,6 +27,8 @@ import com.br.eduardo.Foco_Nos_Estudos_Spring_boot.util.TextoUtil;
 
 @Service
 public class TarefaService {
+
+    private static final LocalTime HORARIO_FINAL_DO_DIA = LocalTime.of(23, 59, 59, 999_000_000);
 
     private final ITarefaRepository tarefaRepository;
     private final IMateriaRepository materiaRepository;
@@ -106,8 +109,11 @@ public class TarefaService {
     public TarefaResponse atualizar(Long usuarioId, Long id, TarefaRequest req) {
         TarefaEntity t = obter(usuarioId, id);
         validador.validarEdicao(t, req.getStatus());
-        boolean prazoMudou = !req.getDataPrazo().equals(t.getDataPrazo());
+
+        // A interface seleciona apenas o dia. Alterar a hora interna do prazo não conta como mudar a data.
+        boolean prazoMudou = !req.getDataPrazo().equals(t.getDataPrazo().toLocalDate());
         validador.validarPrazo(req.getDataPrazo(), prazoMudou && req.getStatus() != StatusTarefa.CONCLUIDA);
+
         MateriaEntity materia = obterMateria(usuarioId, req.getMateriaId());
         validarDuplicidade(materia.getId(), req, id);
         preencher(t, materia, req);
@@ -141,11 +147,11 @@ public class TarefaService {
 
     private void validarDuplicidade(Long materiaId, TarefaRequest req, Long idAtual) {
         String titulo = TextoUtil.normalizar(req.getTitulo());
+        LocalDateTime prazo = paraDataLimite(req.getDataPrazo());
         boolean existe = idAtual == null
-                ? tarefaRepository.existsByMateriaIdAndTituloIgnoreCaseAndDataPrazo(materiaId, titulo,
-                        req.getDataPrazo())
-                : tarefaRepository.existsByMateriaIdAndTituloIgnoreCaseAndDataPrazoAndIdNot(materiaId, titulo,
-                        req.getDataPrazo(), idAtual);
+                ? tarefaRepository.existsByMateriaIdAndTituloIgnoreCaseAndDataPrazo(materiaId, titulo, prazo)
+                : tarefaRepository.existsByMateriaIdAndTituloIgnoreCaseAndDataPrazoAndIdNot(materiaId, titulo, prazo,
+                        idAtual);
         if (existe) {
             throw new ConflitoException("titulo", "Já existe uma tarefa com este título e prazo nesta matéria.");
         }
@@ -155,9 +161,14 @@ public class TarefaService {
         t.setMateria(materia);
         t.setTitulo(TextoUtil.normalizar(req.getTitulo()));
         t.setDescricao(TextoUtil.aparar(req.getDescricao()));
-        t.setDataPrazo(req.getDataPrazo());
+        t.setDataPrazo(paraDataLimite(req.getDataPrazo()));
         t.setStatus(req.getStatus());
         t.setPrioridade(req.getPrioridade());
+    }
+
+    /** Persiste o prazo no último milissegundo do dia, preservando a entidade atual (LocalDateTime). */
+    private LocalDateTime paraDataLimite(LocalDate data) {
+        return data.atTime(HORARIO_FINAL_DO_DIA);
     }
 
     private TarefaResponse responder(TarefaEntity t) {
