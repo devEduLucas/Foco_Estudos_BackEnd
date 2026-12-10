@@ -5,7 +5,7 @@ import static com.br.eduardo.Foco_Nos_Estudos_Spring_boot.util.RegrasNegocio.PAD
 import static com.br.eduardo.Foco_Nos_Estudos_Spring_boot.util.RegrasNegocio.TITULO_TAREFA_MAX;
 import static com.br.eduardo.Foco_Nos_Estudos_Spring_boot.util.RegrasNegocio.TITULO_TAREFA_MIN;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 import com.br.eduardo.Foco_Nos_Estudos_Spring_boot.enums.PrioridadeTarefa;
 import com.br.eduardo.Foco_Nos_Estudos_Spring_boot.enums.StatusTarefa;
@@ -37,9 +37,9 @@ public class TarefaRequest {
     @Size(max = DESCRICAO_TAREFA_MAX, message = "A descrição deve ter no máximo {max} caracteres.")
     private String descricao;
 
-    /** ISO 8601, ex.: 2026-10-12T18:00:00. O ano precisa ter 4 dígitos. */
+    /** Data civil selecionada no calendário, no formato ISO AAAA-MM-DD, sem horário. */
     @NotNull(message = "Informe o prazo da tarefa.")
-    private LocalDateTime dataPrazo;
+    private LocalDate dataPrazo;
 
     @NotNull(message = "Informe o status da tarefa.")
     private StatusTarefa status;
