@@ -20,7 +20,8 @@ spring:
 
 app:
   jwt:
-    secret: ${JWT_SECRET:dev-only-secret-troque-em-producao-0123456789}
+    # Obrigatória no ambiente: não usar segredo padrão previsível.
+    secret: ${JWT_SECRET}
     expiracao-segundos: 3600
 
   cors:
