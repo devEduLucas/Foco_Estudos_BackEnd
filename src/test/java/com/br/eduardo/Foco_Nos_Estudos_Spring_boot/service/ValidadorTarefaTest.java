@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
@@ -24,7 +25,8 @@ class ValidadorTarefaTest {
     // Relógio fixo: 2026-01-15T12:00:00Z
     private static final Instant AGORA = Instant.parse("2026-01-15T12:00:00Z");
     private static final Clock CLOCK = Clock.fixed(AGORA, ZoneOffset.UTC);
-    private static final LocalDateTime HOJE_MEIO_DIA = LocalDateTime.ofInstant(AGORA, ZoneOffset.UTC);
+    private static final LocalDate HOJE = LocalDate.of(2026, 1, 15);
+    private static final LocalDateTime HOJE_MEIO_DIA = LocalDateTime.of(2026, 1, 15, 12, 0);
 
     private ValidadorTarefa validador;
 
@@ -34,26 +36,36 @@ class ValidadorTarefaTest {
     }
 
     @Test
+    void prazoHojeEhValidoDuranteTodoODia() {
+        assertDoesNotThrow(() -> validador.validarPrazo(HOJE, true));
+    }
+
+    @Test
     void prazoFuturoValido() {
-        assertDoesNotThrow(() -> validador.validarPrazo(HOJE_MEIO_DIA.plusDays(1), true));
+        assertDoesNotThrow(() -> validador.validarPrazo(HOJE.plusDays(1), true));
     }
 
     @Test
     void prazoNoPassadoComExigirFuturo() {
         RegraNegocioException ex = assertThrows(RegraNegocioException.class,
-                () -> validador.validarPrazo(HOJE_MEIO_DIA.minusMinutes(1), true));
+                () -> validador.validarPrazo(HOJE.minusDays(1), true));
         assertEquals("dataPrazo", ex.getCampo());
         assertTrue(ex.getMessage().contains("passado"));
     }
 
     @Test
     void prazoNoPassadoSemExigirFuturo() {
-        assertDoesNotThrow(() -> validador.validarPrazo(HOJE_MEIO_DIA.minusDays(1), false));
+        assertDoesNotThrow(() -> validador.validarPrazo(HOJE.minusDays(1), false));
     }
 
     @Test
-    void prazoAlemDe10Anos() {
-        LocalDateTime onzeAnos = HOJE_MEIO_DIA.plusYears(RegrasNegocio.ANOS_MAXIMOS_PRAZO).plusDays(1);
+    void prazoNoLimiteDeDezAnosEhValido() {
+        assertDoesNotThrow(() -> validador.validarPrazo(HOJE.plusYears(RegrasNegocio.ANOS_MAXIMOS_PRAZO), false));
+    }
+
+    @Test
+    void prazoAlemDeDezAnos() {
+        LocalDate onzeAnos = HOJE.plusYears(RegrasNegocio.ANOS_MAXIMOS_PRAZO).plusDays(1);
         RegraNegocioException ex = assertThrows(RegraNegocioException.class,
                 () -> validador.validarPrazo(onzeAnos, false));
         assertEquals("dataPrazo", ex.getCampo());
@@ -61,8 +73,8 @@ class ValidadorTarefaTest {
     }
 
     @Test
-    void prazoComAnoMaisDe4Digitos() {
-        LocalDateTime futuroLonge = LocalDateTime.of(10000, 1, 1, 0, 0);
+    void prazoComAnoMaisDeQuatroDigitos() {
+        LocalDate futuroLonge = LocalDate.of(10000, 1, 1);
         RegraNegocioException ex = assertThrows(RegraNegocioException.class,
                 () -> validador.validarPrazo(futuroLonge, false));
         assertEquals("dataPrazo", ex.getCampo());
